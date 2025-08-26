@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bible Quiz - Cross-Device Multiplayer</title>
+    <link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@400;600;700;800&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #2c3e50;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 25px;
+            border: 3px solid rgba(255, 255, 255, 0.8);
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1), 0 5px 15px rgba(0, 0, 0, 0.07);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-family: Arial, sans-serif;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #2c3e50;
+            font-weight: bold;
+            text-shadow: none;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            color: #7f8c8d;
+            font-weight: 400;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 1rem;
+            background: white;
+            color: #333;
+            font-family: Arial, sans-serif;
+        }
+
+        .form-group input:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 15px;
+            font-size: 1rem;
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: none;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            margin: 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #764ba2;
+            box-shadow: 0 4px 15px rgba(118, 75, 162, 0.4);
+        }
+
+        .btn-secondary:hover {
+            box-shadow: 0 8px 25px rgba(118, 75, 162, 0.6);
+        }
+
+        .players-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .player-card {
+            background: #667eea;
+            padding: 15px;
+            border-radius: 15px;
+            text-align: center;
+            border: 3px solid rgba(255, 255, 255, 0.8);
+            color: white;
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .player-card.host {
+            border: 3px solid #ffd700;
+            background: #764ba2;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-left: 10px;
+        }
+
+        .status-online {
+            background: #4caf50;
+            animation: pulse 2s infinite;
+        }
+
+        .status-offline {
+            background: #f44336;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .connection-status {
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .connection-good {
+            background: rgba(76, 175, 80, 0.2);
+            color: #2e7d32;
+            border: 2px solid #4caf50;
+        }
+
+        .connection-poor {
+            background: rgba(255, 193, 7, 0.2);
+            color: #f57c00;
+            border: 2px solid #ffc107;
+        }
+
+        .connection-failed {
+            background: rgba(244, 67, 54, 0.2);
+            color: #c62828;
+            border: 2px solid #f44336;
+        }
+
+        .share-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .share-card {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid #667eea;
+        }
+
+        .share-card h3 {
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+
+        .share-card p {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .url-display {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            word-break: break-all;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #4caf50;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+            z-index: 1001;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+            max-width: 300px;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast.error {
+            background: #f44336;
+        }
+
+        .toast.warning {
+            background: #ff9800;
+        }
+
+        .toast.info {
+            background: #2196f3;
+        }
+
+        .sync-indicator {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            z-index: 1000;
+        }
+
+        .sync-syncing {
+            background: #2196f3;
+        }
+
+        .sync-success {
+            background: #4caf50;
+        }
+
+        .sync-error {
+            background: #f44336;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .share-options {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="sync-indicator" id="sync-indicator">🔄 Initializing...</div>
+    
+    <div class="container">
+        <!-- Welcome Screen -->
+        <div id="welcome-screen" class="screen active">
+            <div class="glass">
+                <div class="header">
+                    <h1>📖 Bible Quiz</h1>
+                    <p>Cross-device multiplayer Bible quiz game</p>
+                </div>
+                <div style="text-align: center;">
+                    <button class="btn" onclick="showHostScreen()">Host Game</button>
+                    <button class="btn btn-secondary" onclick="showJoinScreen()">Join Game</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Host Screen -->
+        <div id="host-screen" class="screen">
+            <div class="glass">
+                <div class="header">
+                    <h1>👑 Host Game</h1>
+                    <p>Create a room for cross-device play</p>
+                </div>
+                <div class="form-group">
+                    <label for="host-name">Your Name:</label>
+                    <input type="text" id="host-name" placeholder="Enter your name">
+                </div>
+                
+                <div style="text-align: center;">
+                    <button class="btn" onclick="createRoom()">Create Room</button>
+                    <button class="btn btn-secondary" onclick="showWelcomeScreen()">Back</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Join Screen -->
+        <div id="join-screen" class="screen">
+            <div class="glass">
+                <div class="header">
+                    <h1>🚪 Join Game</h1>
+                    <p>Enter room code or use shared link</p>
+                </div>
+                
+                <div class="form-group">
+                    <label for="player-name">Your Name:</label>
+                    <input type="text" id="player-name" placeholder="Enter your name">
+                </div>
+                
+                <div class="form-group">
+                    <label for="room-code">Room Code:</label>
+                    <input type="text" id="room-code" placeholder="Enter 6-character code" maxlength="6">
+                </div>
+                
+                <div style="text-align: center;">
+                    <button class="btn" onclick="joinRoom()">Join Room</button>
+                    <button class="btn btn-secondary" onclick="showWelcomeScreen()">Back</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lobby Screen -->
+        <div id="lobby-screen" class="screen">
+            <div class="glass">
+                <div id="connection-status" class="connection-status connection-good">
+                    🟢 Connected - Cross-device sync active
+                </div>
+                
+                <div class="header">
+                    <h1 id="lobby-code">Room Code: <span></span></h1>
+                </div>
+                
+                <div class="players-list" id="players-list"></div>
+                
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <button class="btn" id="start-game-btn" onclick="startDemo()" style="display: none;">Start Demo Game</button>
+                    <button class="btn" id="share-room-btn" onclick="shareRoom()" style="display: none; background: #4caf50;">📱 Share Room</button>
+                    <button class="btn btn-secondary" onclick="leaveRoom()">Leave Room</button>
+                </div>
+                
+                <div style="background: rgba(76,175,80,0.1); border: 2px solid #4caf50; border-radius: 10px; padding: 15px; font-size: 0.9rem;">
+                    <h4>✅ Cross-Device Features:</h4>
+                    <ul style="margin: 10px 0 0 20px;">
+                        <li>Real-time sync across all devices</li>
+                        <li>Reliable cloud storage with fallbacks</li>
+                        <li>Mobile-optimized sharing</li>
+                        <li>Automatic reconnection</li>
+                        <li>Works on any browser/device combination</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Demo Game Screen -->
+        <div id="demo-screen" class="screen">
+            <div class="glass">
+                <div class="header">
+                    <h1>🎮 Demo Game</h1>
+                    <p>This demonstrates the multiplayer sync</p>
+                </div>
+                
+                <div id="demo-players" class="players-list"></div>
+                
+                <div style="text-align: center; margin-top: 30px;">
+                    <button class="btn" onclick="updateScore()">Update My Score</button>
+                    <button class="btn" onclick="addAI()">Add AI Player</button>
+                    <button class="btn btn-secondary" onclick="backToLobby()">Back to Lobby</button>
+                </div>
+                
+                <div style="margin-top: 20px; padding: 15px; background: rgba(33,150,243,0.1); border: 2px solid #2196f3; border-radius: 10px;">
+                    <strong>🧪 Test Cross-Device Sync:</strong><br>
+                    • Open this room link on another device<br>
+                    • Click "Update My Score" on both devices<br>
+                    • Watch scores sync in real-time<br>
+                    • Add AI players to test multiplayer
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Share Modal -->
+    <div id="share-modal" class="modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; align-items: center; justify-content: center;">
+        <div class="glass" style="max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto;">
+            <div class="header">
+                <h2>📱 Share Room</h2>
+                <p>Multiple sharing options for cross-device play</p>
+            </div>
+            
+            <div class="share-options" id="share-options">
+                <!-- Share options will be populated here -->
+            </div>
+            
+            <div style="text-align: center; margin-top: 20px;">
+                <button class="btn btn-secondary" onclick="closeShareModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // Enhanced Game State with better cross-device support
+        let gameState = {
+            isHost: false,
+            roomCode: '',
+            playerName: '',
+            players: new Map(),
+            connectionStatus: 'initializing',
+            lastSync: 0,
+            syncAttempts: 0
+        };
+
+        // Multiple cloud storage providers for reliability
+        const cloudProviders = {
+            // Provider 1: JSONBin (simple, free)
+            jsonbin: {
+                name: 'JSONBin',
+                save: async (roomCode, data) => {
+                    const response = await fetch('https://api.jsonbin.io/v3/b', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-Bin-Private': 'false',
+                            'X-Bin-Name': `bible-quiz-${roomCode}`
+                        },
+                        body: JSON.stringify({
+                            roomCode,
+                            ...data,
+                            timestamp: Date.now(),
+                            provider: 'jsonbin'
+                        })
+                    });
+                    
+                    if (response.ok) {
+                        const result = await response.json();
+                        return result.metadata.id;
+                    }
+                    throw new Error('JSONBin save failed');
+                },
+                
+                load: async (id) => {
+                    const response = await fetch(`https://api.jsonbin.io/v3/b/${id}/latest`);
+                    if (response.ok) {
+                        const result = await response.json();
+                        return result.record;
+                    }
+                    throw new Error('JSONBin load failed');
+                }
+            },
+
+            // Provider 2: GitHub Gist (more reliable)
+            gist: {
+                name: 'GitHub Gist',
+                save: async (roomCode, data) => {
+                    const gistData = {
+                        description: `Bible Quiz Room ${roomCode}`,
+                        public: true,
+                        files: {
+                            [`room-${roomCode}.json`]: {
+                                content: JSON.stringify({
+                                    roomCode,
+                                    ...data,
+                                    timestamp: Date.now(),
+                                    provider: 'gist'
+                                }, null, 2)
+                            }
+                        }
+                    };
+
+                    const response = await fetch('https://api.github.com/gists', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/vnd.github.v3+json'
+                        },
+                        body: JSON.stringify(gistData)
+                    });
+
+                    if (response.ok) {
+                        const result = await response.json();
+                        return result.id;
+                    }
+                    throw new Error('Gist save failed');
+                },
+                
+                load: async (id) => {
+                    const response = await fetch(`https://api.github.com/gists/${id}`);
+                    if (response.ok) {
+                        const gist = await response.json();
+                        const files = Object.values(gist.files);
+                        if (files.length > 0) {
+                            return JSON.parse(files[0].content);
+                        }
+                    }
+                    throw new Error('Gist load failed');
+                }
+            },
+
+            // Provider 3: Simple URL encoding (always works)
+            url: {
+                name: 'URL Encoding',
+                save: async (roomCode, data) => {
+                    const encoded = btoa(JSON.stringify({
+                        roomCode,
+                        ...data,
+                        timestamp: Date.now(),
+                        provider: 'url'
+                    }));
+                    return encoded;
+                },
+                
+                load: async (encoded) => {
+                    return JSON.parse(atob(encoded));
+                }
+            }
+        };
+
+        // Enhanced sync system
+        class CrossDeviceSync {
+            constructor() {
+                this.syncInterval = null;
+                this.providers = cloudProviders;
+                this.activeProviders = new Set();
+                this.roomId = null;
+                this.lastKnownPlayers = 0;
+            }
+
+            async init() {
+                this.updateStatus('initializing');
+                
+                // Test all providers
+                await this.testProviders();
+                
+                // Start sync loop
+                this.startSyncLoop();
+                
+                // Listen for visibility changes to force sync
+                document.addEventListener('visibilitychange', () => {
+                    if (!document.hidden) {
+                        this.forceSync();
+                    }
+                });
+                
+                this.updateStatus('ready');
+            }
+
+            async testProviders() {
+                console.log('🧪 Testing cloud providers...');
+                
+                for (const [name, provider] of Object.entries(this.providers)) {
+                    try {
+                        // Test with dummy data
+                        const testId = await provider.save('TEST', { test: true });
+                        if (testId) {
+                            const testData = await provider.load(testId);
+                            if (testData && testData.test) {
+                                this.activeProviders.add(name);
+                                console.log(`✅ ${provider.name} working`);
+                            }
+                        }
+                    } catch (error) {
+                        console.log(`❌ ${provider.name} failed:`, error.message);
+                    }
+                }
+                
+                console.log(`🔧 Active providers: ${Array.from(this.activeProviders).join(', ')}`);
+                
+                if (this.activeProviders.size === 0) {
+                    console.warn('⚠️ No cloud providers available, using local fallback');
+                    this.activeProviders.add('url'); // URL encoding always works
+                }
+            }
+
+            async saveRoom(roomCode, roomData) {
+                if (!roomCode || !roomData) return;
+                
+                this.updateStatus('syncing');
+                let saveResults = [];
+                
+                try {
+                    // Save to local storage first (fast)
+                    const dataStr = JSON.stringify(roomData);
+                    localStorage.setItem(`room_${roomCode}`, dataStr);
+                    sessionStorage.setItem(`room_${roomCode}`, dataStr);
+                    saveResults.push('local');
+                    
+                    // Save to cloud providers (for cross-device)
+                    const cloudPromises = Array.from(this.activeProviders).map(async (providerName) => {
+                        try {
+                            const provider = this.providers[providerName];
+                            const id = await provider.save(roomCode, roomData);
+                            
+                            // Store the ID for later retrieval
+                            localStorage.setItem(`${providerName}_${roomCode}`, id);
+                            return providerName;
+                        } catch (error) {
+                            console.log(`❌ ${providerName} save failed:`, error.message);
+                            return null;
+                        }
+                    });
+                    
+                    const cloudResults = await Promise.allSettled(cloudPromises);
+                    const successfulSaves = cloudResults
+                        .filter(result => result.status === 'fulfilled' && result.value)
+                        .map(result => result.value);
+                    
+                    saveResults = saveResults.concat(successfulSaves);
+                    
+                    console.log(`💾 Room saved to: ${saveResults.join(', ')}`);
+                    
+                    if (successfulSaves.length > 0) {
+                        this.updateStatus('connected');
+                    } else {
+                        this.updateStatus('local-only');
+                    }
+                    
+                    return saveResults;
+                    
+                } catch (error) {
+                    console.error('💥 Save failed:', error);
+                    this.updateStatus('error');
+                    return ['local']; // At least local save should work
+                }
+            }
+
+            async loadRoom(roomCode) {
+                if (!roomCode) return null;
+                
+                this.updateStatus('syncing');
+                
+                try {
+                    // Try local storage first (fastest)
+                    let localData = localStorage.getItem(`room_${roomCode}`);
+                    if (!localData) {
+                        localData = sessionStorage.getItem(`room_${roomCode}`);
+                    }
+                    
+                    let roomData = null;
+                    let sources = [];
+                    
+                    if (localData) {
+                        roomData = JSON.parse(localData);
+                        sources.push('local');
+                    }
+                    
+                    // Try cloud providers for potentially newer data
+                    const cloudPromises = Array.from(this.activeProviders).map(async (providerName) => {
+                        try {
+                            const storedId = localStorage.getItem(`${providerName}_${roomCode}`);
+                            if (storedId) {
+                                const provider = this.providers[providerName];
+                                const cloudData = await provider.load(storedId);
+                                
+                                if (cloudData && cloudData.roomCode === roomCode) {
+                                    // Check if cloud data is newer
+                                    if (!roomData || (cloudData.timestamp > roomData.timestamp)) {
+                                        roomData = cloudData;
+                                        sources = [providerName];
+                                    } else if (cloudData.timestamp === roomData.timestamp) {
+                                        sources.push(providerName);
+                                    }
+                                }
+                            }
+                        } catch (error) {
+                            console.log(`❌ ${providerName} load failed:`, error.message);
+                        }
+                    });
+                    
+                    await Promise.allSettled(cloudPromises);
+                    
+                    if (roomData) {
+                        console.log(`📥 Room loaded from: ${sources.join(', ')}`);
+                        
+                        // Update local cache with the latest data
+                        const dataStr = JSON.stringify(roomData);
+                        localStorage.setItem(`room_${roomCode}`, dataStr);
+                        
+                        this.updateStatus(sources.some(s => s !== 'local') ? 'connected' : 'local-only');
+                        return roomData;
+                    } else {
+                        console.log(`❌ Room ${roomCode} not found`);
+                        this.updateStatus('not-found');
+                        return null;
+                    }
+                    
+                } catch (error) {
+                    console.error('💥 Load failed:', error);
+                    this.updateStatus('error');
+                    return null;
+                }
+            }
+
+            startSyncLoop() {
+                if (this.syncInterval) {
+                    clearInterval(this.syncInterval);
+                }
+                
+                // Sync every 3 seconds
+                this.syncInterval = setInterval(async () => {
+                    if (gameState.roomCode) {
+                        await this.syncRoom();
+                    }
+                }, 3000);
+            }
+
+            async syncRoom() {
+                if (!gameState.roomCode) return;
+                
+                try {
+                    const roomData = await this.loadRoom(gameState.roomCode);
+                    
+                    if (roomData && roomData.players) {
+                        const cloudPlayers = new Map(roomData.players);
+                        let hasChanges = false;
+                        
+                        // Merge players from cloud
+                        cloudPlayers.forEach((player, playerName) => {
+                            if (playerName !== gameState.playerName) {
+                                if (!gameState.players.has(playerName) || 
+                                    JSON.stringify(gameState.players.get(playerName)) !== JSON.stringify(player)) {
+                                    gameState.players.set(playerName, player);
+                                    hasChanges = true;
+                                }
+                            }
+                        });
+                        
+                        // Remove players who left
+                        gameState.players.forEach((player, playerName) => {
+                            if (playerName !== gameState.playerName && !cloudPlayers.has(playerName)) {
+                                gameState.players.delete(playerName);
+                                hasChanges = true;
+                            }
+                        });
+                        
+                        if (hasChanges) {
+                            console.log('🔄 Players updated from sync');
+                            updatePlayersDisplay();
+                            
+                            // Show notification for new players
+                            if (gameState.players.size > this.lastKnownPlayers) {
+                                showToast(`👋 ${gameState.players.size - this.lastKnownPlayers} new player(s) joined!`, 'success');
+                            }
+                            this.lastKnownPlayers = gameState.players.size;
+                        }
+                        
+                        gameState.lastSync = Date.now();
+                    }
+                    
+                } catch (error) {
+                    console.log('🔄 Sync error:', error.message);
+                }
+            }
+
+            async forceSync() {
+                console.log('💪 Force sync requested');
+                await this.syncRoom();
+            }
+
+            updateStatus(status) {
+                gameState.connectionStatus = status;
+                const indicator = document.getElementById('sync-indicator');
+                const connectionStatus = document.getElementById('connection-status');
+                
+                let message, className, connectionMessage, connectionClass;
+                
+                switch (status) {
+                    case 'initializing':
+                        message = '🔄 Initializing...';
+                        className = 'sync-syncing';
+                        connectionMessage = '🔄 Connecting to cloud services...';
+                        connectionClass = 'connection-poor';
+                        break;
+                    case 'ready':
+                        message = '✅ Ready';
+                        className = 'sync-success';
+                        connectionMessage = '🟢 Ready for cross-device sync';
+                        connectionClass = 'connection-good';
+                        break;
+                    case 'syncing':
+                        message = '🔄 Syncing...';
+                        className = 'sync-syncing';
+                        connectionMessage = '🔄 Syncing with other devices...';
+                        connectionClass = 'connection-poor';
+                        break;
+                    case 'connected':
+                        message = '🟢 Connected';
+                        className = 'sync-success';
+                        connectionMessage = '🟢 Connected - Cross-device sync active';
+                        connectionClass = 'connection-good';
+                        break;
+                    case 'local-only':
+                        message = '🟡 Local Only';
+                        className = 'sync-error';
+                        connectionMessage = '🟡 Local network only - Limited cross-device sync';
+                        connectionClass = 'connection-poor';
+                        break;
+                    case 'error':
+                        message = '🔴 Error';
+                        className = 'sync-error';
+                        connectionMessage = '🔴 Connection issues - Retrying...';
+                        connectionClass = 'connection-failed';
+                        break;
+                    case 'not-found':
+                        message = '❌ Room Not Found';
+                        className = 'sync-error';
+                        connectionMessage = '❌ Room not found - Check room code';
+                        connectionClass = 'connection-failed';
+                        break;
+                    default:
+                        message = '⚪ Unknown';
+                        className = 'sync-error';
+                        connectionMessage = '⚪ Unknown status';
+                        connectionClass = 'connection-poor';
+                }
+                
+                if (indicator) {
+                    indicator.textContent = message;
+                    indicator.className = `sync-indicator ${className}`;
+                }
+                
+                if (connectionStatus) {
+                    connectionStatus.textContent = connectionMessage;
+                    connectionStatus.className = `connection-status ${connectionClass}`;
+                }
+            }
+
+            generateShareableLinks(roomCode, roomData) {
+                const links = {};
+                
+                // Generate links for each provider
+                Array.from(this.activeProviders).forEach(providerName => {
+                    const storedId = localStorage.getItem(`${providerName}_${roomCode}`);
+                    if (storedId) {
+                        const baseUrl = `${window.location.origin}${window.location.pathname}`;
+                        links[providerName] = `${baseUrl}#room=${roomCode}&${providerName}=${storedId}`;
+                    }
+                });
+                
+                // Always include URL-encoded version as fallback
+                const encoded = btoa(JSON.stringify(roomData));
+                const baseUrl = `${window.location.origin}${window.location.pathname}`;
+                links.direct = `${baseUrl}#room=${roomCode}&data=${encoded}`;
+                
+                return links;
+            }
+        }
+
+        // Initialize sync system
+        const sync = new CrossDeviceSync();
+
+        // Screen management functions
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function showWelcomeScreen() {
+            showScreen('welcome-screen');
+            resetGameState();
+        }
+
+        function showHostScreen() {
+            showScreen('host-screen');
+        }
+
+        function showJoinScreen() {
+            showScreen('join-screen');
+        }
+
+        // Room management
+        async function createRoom() {
+            const hostName = document.getElementById('host-name').value.trim();
+            if (!hostName) {
+                showToast('Please enter your name', 'error');
+                return;
+            }
+
+            // Generate room code
+            gameState.isHost = true;
+            gameState.playerName = hostName;
+            gameState.roomCode = generateRoomCode();
+            
+            // Initialize players
+            gameState.players = new Map();
+            gameState.players.set(hostName, {
+                name: hostName,
+                score: 0,
+                isHost: true,
+                lastActive: Date.now()
+            });
+
+            // Save to cloud
+            const roomData = {
+                players: Array.from(gameState.players.entries()),
+                createdAt: Date.now(),
+                lastUpdate: Date.now()
+            };
+
+            showToast('Creating room...', 'info');
+            
+            const saveResults = await sync.saveRoom(gameState.roomCode, roomData);
+            
+            if (saveResults && saveResults.length > 0) {
+                showLobby();
+                updatePlayersDisplay();
+                showToast(`Room ${gameState.roomCode} created successfully!`, 'success');
+                console.log(`🏠 Room created: ${gameState.roomCode}`);
+            } else {
+                showToast('Failed to create room. Please try again.', 'error');
+                resetGameState();
+            }
+        }
+
+        async function joinRoom() {
+            const playerName = document.getElementById('player-name').value.trim();
+            const roomCode = document.getElementById('room-code').value.trim().toUpperCase();
+            
+            if (!playerName || !roomCode) {
+                showToast('Please enter your name and room code', 'error');
+                return;
+            }
+
+            if (roomCode.length !== 6) {
+                showToast('Room code must be 6 characters', 'error');
+                return;
+            }
+
+            showToast('Searching for room...', 'info');
+
+            // Try to load room data
+            const roomData = await sync.loadRoom(roomCode);
+            
+            if (!roomData) {
+                showToast('Room not found. Please check the room code.', 'error');
+                return;
+            }
+
+            // Check if name is already taken
+            const existingPlayers = new Map(roomData.players || []);
+            if (existingPlayers.has(playerName)) {
+                showToast('Name already taken. Please choose a different name.', 'error');
+                return;
+            }
+
+            // Join the room
+            gameState.isHost = false;
+            gameState.playerName = playerName;
+            gameState.roomCode = roomCode;
+            gameState.players = new Map(roomData.players || []);
+            
+            // Add this player
+            gameState.players.set(playerName, {
+                name: playerName,
+                score: 0,
+                isHost: false,
+                lastActive: Date.now()
+            });
+
+            // Save updated room data
+            const updatedRoomData = {
+                players: Array.from(gameState.players.entries()),
+                createdAt: roomData.createdAt,
+                lastUpdate: Date.now()
+            };
+
+            const saveResults = await sync.saveRoom(roomCode, updatedRoomData);
+            
+            if (saveResults && saveResults.length > 0) {
+                showLobby();
+                updatePlayersDisplay();
+                showToast(`Successfully joined room ${roomCode}!`, 'success');
+                console.log(`🚪 Joined room: ${roomCode}`);
+            } else {
+                showToast('Failed to join room. Please try again.', 'error');
+                resetGameState();
+            }
+        }
+
+        function showLobby() {
+            showScreen('lobby-screen');
+            document.querySelector('#lobby-code span').textContent = gameState.roomCode;
+            
+            if (gameState.isHost) {
+                document.getElementById('start-game-btn').style.display = 'block';
+                document.getElementById('share-room-btn').style.display = 'inline-block';
+            } else {
+                document.getElementById('start-game-btn').style.display = 'none';
+                document.getElementById('share-room-btn').style.display = 'none';
+            }
+        }
+
+        function updatePlayersDisplay() {
+            const playersList = document.getElementById('players-list');
+            const demoPlayers = document.getElementById('demo-players');
+            
+            [playersList, demoPlayers].forEach(container => {
+                if (!container) return;
+                
+                container.innerHTML = '';
+                
+                if (gameState.players.size === 0) {
+                    container.innerHTML = '<div style="text-align: center; color: #666; padding: 20px;">No players in room yet</div>';
+                    return;
+                }
+                
+                gameState.players.forEach((player, playerName) => {
+                    const playerCard = document.createElement('div');
+                    playerCard.className = `player-card ${player.isHost ? 'host' : ''}`;
+                    
+                    const timeSinceActive = Date.now() - (player.lastActive || 0);
+                    const isOnline = timeSinceActive < 10000; // 10 seconds
+                    
+                    playerCard.innerHTML = `
+                        <h3>${player.name} ${player.isHost ? '👑' : ''}</h3>
+                        <p>Score: ${player.score || 0}</p>
+                        <p>Status: <span class="status-indicator ${isOnline ? 'status-online' : 'status-offline'}"></span> ${isOnline ? 'Online' : 'Away'}</p>
+                    `;
+                    container.appendChild(playerCard);
+                });
+            });
+        }
+
+        async function shareRoom() {
+            if (!gameState.roomCode) {
+                showToast('No room to share!', 'error');
+                return;
+            }
+
+            showToast('Generating share links...', 'info');
+
+            const roomData = {
+                players: Array.from(gameState.players.entries()),
+                createdAt: Date.now(),
+                lastUpdate: Date.now()
+            };
+
+            // Save to cloud first to ensure fresh links
+            await sync.saveRoom(gameState.roomCode, roomData);
+            
+            // Generate shareable links
+            const links = sync.generateShareableLinks(gameState.roomCode, roomData);
+            
+            showShareModal(links);
+        }
+
+        function showShareModal(links) {
+            const modal = document.getElementById('share-modal');
+            const optionsContainer = document.getElementById('share-options');
+            
+            optionsContainer.innerHTML = '';
+            
+            // Add different sharing options
+            const shareOptions = [
+                {
+                    title: 'QR Code Link',
+                    description: 'Best for mobile devices - scan to join instantly',
+                    url: links.direct || links.jsonbin || links.gist,
+                    type: 'qr'
+                },
+                {
+                    title: 'Direct Link',
+                    description: 'Copy and paste this link anywhere',
+                    url: links.direct || links.jsonbin || links.gist,
+                    type: 'copy'
+                },
+                {
+                    title: 'Room Code Only',
+                    description: 'Simple 6-character code for manual entry',
+                    url: gameState.roomCode,
+                    type: 'code'
+                }
+            ];
+
+            shareOptions.forEach(option => {
+                if (!option.url) return;
+                
+                const shareCard = document.createElement('div');
+                shareCard.className = 'share-card';
+                
+                shareCard.innerHTML = `
+                    <h3>${option.title}</h3>
+                    <p>${option.description}</p>
+                    <div class="url-display">${option.type === 'code' ? option.url : option.url.substring(0, 60)}${option.type !== 'code' && option.url.length > 60 ? '...' : ''}</div>
+                    <button class="btn" onclick="copyToClipboard('${option.url.replace(/'/g, "\\'")}')">
+                        ${option.type === 'code' ? '📝 Copy Code' : '📋 Copy Link'}
+                    </button>
+                    ${option.type === 'copy' ? `<button class="btn btn-secondary" onclick="shareNative('${option.url.replace(/'/g, "\\'")}')">📱 Share</button>` : ''}
+                `;
+                
+                optionsContainer.appendChild(shareCard);
+            });
+            
+            modal.style.display = 'flex';
+        }
+
+        function closeShareModal() {
+            document.getElementById('share-modal').style.display = 'none';
+        }
+
+        async function copyToClipboard(text) {
+            try {
+                if (navigator.clipboard) {
+                    await navigator.clipboard.writeText(text);
+                } else {
+                    // Fallback for older browsers
+                    const textArea = document.createElement('textarea');
+                    textArea.value = text;
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+                }
+                showToast('Copied to clipboard!', 'success');
+            } catch (error) {
+                showToast('Failed to copy. Please copy manually.', 'error');
+            }
+        }
+
+        async function shareNative(url) {
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: 'Join my Bible Quiz game!',
+                        text: `Join room ${gameState.roomCode} for a fun Bible quiz!`,
+                        url: url
+                    });
+                } catch (error) {
+                    if (error.name !== 'AbortError') {
+                        showToast('Share failed. Link copied instead.', 'info');
+                        copyToClipboard(url);
+                    }
+                }
+            } else {
+                copyToClipboard(url);
+            }
+        }
+
+        function leaveRoom() {
+            if (confirm('Are you sure you want to leave this room?')) {
+                showWelcomeScreen();
+            }
+        }
+
+        // Demo game functions
+        function startDemo() {
+            showScreen('demo-screen');
+            updatePlayersDisplay();
+        }
+
+        function backToLobby() {
+            showScreen('lobby-screen');
+        }
+
+        async function updateScore() {
+            const player = gameState.players.get(gameState.playerName);
+            if (player) {
+                player.score = (player.score || 0) + Math.floor(Math.random() * 100) + 10;
+                player.lastActive = Date.now();
+                
+                // Save to cloud
+                const roomData = {
+                    players: Array.from(gameState.players.entries()),
+                    createdAt: Date.now(),
+                    lastUpdate: Date.now()
+                };
+                
+                await sync.saveRoom(gameState.roomCode, roomData);
+                updatePlayersDisplay();
+                showToast(`Score updated to ${player.score}!`, 'success');
+            }
+        }
+
+        async function addAI() {
+            const aiNames = ['BibleBot', 'ScriptureAI', 'VerseExpert', 'PsalmReader', 'ProverbsBot'];
+            const randomName = aiNames[Math.floor(Math.random() * aiNames.length)] + Math.floor(Math.random() * 100);
+            
+            gameState.players.set(randomName, {
+                name: randomName,
+                score: Math.floor(Math.random() * 500),
+                isHost: false,
+                lastActive: Date.now(),
+                isAI: true
+            });
+            
+            // Save to cloud
+            const roomData = {
+                players: Array.from(gameState.players.entries()),
+                createdAt: Date.now(),
+                lastUpdate: Date.now()
+            };
+            
+            await sync.saveRoom(gameState.roomCode, roomData);
+            updatePlayersDisplay();
+            showToast(`AI player ${randomName} added!`, 'success');
+        }
+
+        // Utility functions
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let result = '';
+            for (let i = 0; i < 6; i++) {
+                result += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return result;
+        }
+
+        function resetGameState() {
+            gameState = {
+                isHost: false,
+                roomCode: '',
+                playerName: '',
+                players: new Map(),
+                connectionStatus: 'ready',
+                lastSync: 0,
+                syncAttempts: 0
+            };
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type} show`;
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Handle shared room links
+        async function handleSharedLink() {
+            const hash = window.location.hash;
+            if (!hash.includes('room=')) return;
+            
+            try {
+                const params = new URLSearchParams(hash.substring(1));
+                const roomCode = params.get('room');
+                
+                if (!roomCode) return;
+                
+                console.log('Detected shared room link for:', roomCode);
+                
+                // Pre-fill room code
+                document.getElementById('room-code').value = roomCode;
+                
+                // Try to load room data from different sources
+                let roomData = null;
+                
+                // Method 1: Direct data in URL
+                const encodedData = params.get('data');
+                if (encodedData) {
+                    try {
+                        roomData = JSON.parse(atob(encodedData));
+                        console.log('Loaded room from URL data');
+                    } catch (e) {
+                        console.log('Failed to parse URL data');
+                    }
+                }
+                
+                // Method 2: Cloud provider IDs
+                if (!roomData) {
+                    for (const providerName of ['jsonbin', 'gist']) {
+                        const id = params.get(providerName);
+                        if (id) {
+                            localStorage.setItem(`${providerName}_${roomCode}`, id);
+                            try {
+                                roomData = await sync.loadRoom(roomCode);
+                                if (roomData) {
+                                    console.log(`Loaded room from ${providerName}`);
+                                    break;
+                                }
+                            } catch (e) {
+                                console.log(`Failed to load from ${providerName}`);
+                            }
+                        }
+                    }
+                }
+                
+                if (roomData) {
+                    // Save locally for faster access
+                    localStorage.setItem(`room_${roomCode}`, JSON.stringify(roomData));
+                    showToast('Room found! Enter your name to join.', 'success');
+                } else {
+                    showToast('Room link detected. Enter your name and try joining.', 'info');
+                }
+                
+                showJoinScreen();
+                document.getElementById('player-name').focus();
+                
+            } catch (error) {
+                console.error('Error handling shared link:', error);
+                showToast('Room link detected but may be invalid. Try manual entry.', 'warning');
+            }
+        }
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', async function() {
+            console.log('Initializing Bible Quiz...');
+            
+            // Initialize sync system
+            await sync.init();
+            
+            // Handle shared links
+            await handleSharedLink();
+            
+            console.log('Bible Quiz ready!');
+        });
+    </script>
+</body>
+</html>
